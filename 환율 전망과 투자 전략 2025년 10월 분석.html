@@ -1,0 +1,445 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>엔화 환율 전망 및 투자 전략 (2025년 10월)</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/3.7.1/chart.min.js"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700&display=swap');
+        body {
+            font-family: 'Noto Sans KR', sans-serif;
+        }
+        .chart-container {
+            position: relative;
+            width: 100%;
+            max-width: 600px;
+            margin-left: auto;
+            margin-right: auto;
+            height: 300px;
+            max-height: 400px;
+        }
+        @media (min-width: 768px) {
+            .chart-container {
+                height: 350px;
+            }
+        }
+        .tab-active {
+            border-bottom-color: #2563eb; 
+            color: #2563eb; 
+            font-weight: 700;
+        }
+        .tab-inactive {
+            border-bottom-color: transparent;
+            color: #4b5563; 
+        }
+        .strategy-tab-active {
+            background-color: #e0e7ff; 
+            color: #3730a3; 
+            font-weight: 600;
+        }
+        .strategy-tab-inactive {
+            background-color: #f3f4f6;
+            color: #4b5563;
+        }
+    </style>
+    <!-- Chosen Palette: Cool Slate & Blue -->
+    <!-- Application Structure Plan: 블로그의 선형 구조(서론-현황-전망-정책-전략-결론) 대신, 사용자가 원하는 정보에 즉시 접근할 수 있는 탭 기반의 SPA 대시보드 구조를 채택했습니다. 4개의 메인 탭 (1. 홈(요약), 2. 전망(강/약세), 3. 핵심 동인(정책), 4. 투자 전략)으로 정보를 재구성했습니다. 이 구조는 사용자가 복잡한 금융 정보를 수동적으로 읽는 것이 아니라, '현재 상황', '미래 예측', '원인', '대응 방안' 등 목적에 맞게 능동적으로 탐색할 수 있도록 유도합니다. 사용자는 각 탭을 클릭하여 관련 데이터와 분석 내용을 즉시 로드할 수 있습니다. -->
+    <!-- Visualization & Content Choices: 
+        1. 현황 (USD/JPY, JPY/KRW): (정보) -> (목표: 핵심 정보 전달) -> (방식: 대형 스탯 카드 - HTML/Tailwind) -> (상호작용: 없음). 
+        2. 강/약세 전망 비중 (55-60% vs 40-45%): (정보) -> (목표: 비교/비율) -> (방식: 도넛 차트 - Chart.js) -> (상호작용: 호버 시 툴팁). 
+        3. BOJ 금리 인상 확률 (60% -> 10% 미만): (정보) -> (목표: 변화 강조) -> (방식: 바 차트 - Chart.js) -> (상호작용: 호버 시 툴팁). 
+        4. 강/약세 시나리오별 근거: (정보) -> (목표: 비교/정리) -> (방식: 2단 그리드 카드 - HTML/Tailwind) -> (상호작용: 없음). 
+        5. 투자 방법 (환전, ETF, 주식): (정보) -> (목표: 정리) -> (방식: 내부 JS 탭 - HTML/JS) -> (상호작용: 클릭 시 콘텐츠 교체). 
+        6. 리스크 관리: (정보) -> (목표: 정리) -> (방식: 아이콘 리스트 - HTML/Tailwind). 
+        - 모든 차트는 Chart.js(Canvas)를 사용하며, 차트 컨테이너 스타일링 요구사항을 준수합니다. -->
+    <!-- CONFIRMATION: NO SVG graphics used. NO Mermaid JS used. -->
+</head>
+<body class="bg-slate-50 text-slate-800">
+
+    <div class="container mx-auto p-4 md:p-8 max-w-7xl">
+        
+        <header class="text-center mb-8 md:mb-12">
+            <h1 class="text-3xl md:text-4xl font-bold text-blue-800">🇯🇵 2025년 10월 엔화 환율 전망 대시보드</h1>
+            <p class="text-lg text-slate-600 mt-2">대화형 데이터로 살펴보는 엔화 투자 전략</p>
+            <p class="text-sm text-slate-500 mt-1">기준일: 2025년 10월 23일</p>
+        </header>
+
+        <nav class="flex border-b-2 border-slate-200 mb-8">
+            <button data-tab="home" class="nav-tab py-4 px-3 md:px-6 text-sm md:text-base font-medium border-b-4 tab-active">
+                🏠 홈 & 요약
+            </button>
+            <button data-tab="outlook" class="nav-tab py-4 px-3 md:px-6 text-sm md:text-base font-medium border-b-4 tab-inactive">
+                📊 전망: 강세 vs 약세
+            </button>
+            <button data-tab="drivers" class="nav-tab py-4 px-3 md:px-6 text-sm md:text-base font-medium border-b-4 tab-inactive">
+                🔑 핵심 동인: 다카이치 정책
+            </button>
+            <button data-tab="strategy" class="nav-tab py-4 px-3 md:px-6 text-sm md:text-base font-medium border-b-4 tab-inactive">
+                💡 투자 전략
+            </button>
+        </nav>
+
+        <main>
+            <section data-page="home" class="page-content">
+                <div class="bg-white p-6 rounded-lg shadow-sm">
+                    <h2 class="text-2xl font-bold text-slate-800 mb-4">현재 엔화 환율 상황 (2025-10-23)</h2>
+                    <p class="text-slate-600 mb-6">
+                        이 섹션은 현재 엔화의 핵심 환율 지표와 약세의 주된 원인을 요약하여 보여줍니다. 현재 시장 상황을 빠르게 파악하고 엔화 약세의 배경을 이해할 수 있습니다.
+                    </p>
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-6 mb-8">
+                        <div class="bg-blue-50 border border-blue-200 rounded-lg p-6 text-center">
+                            <p class="text-sm font-semibold text-blue-700">USD/JPY (달러 대비 엔화)</p>
+                            <p class="text-4xl font-bold text-blue-900 my-2">152.50 엔</p>
+                            <p class="text-slate-600">(약 152~153엔 범위)</p>
+                        </div>
+                        <div class="bg-green-50 border border-green-200 rounded-lg p-6 text-center">
+                            <p class="text-sm font-semibold text-green-700">JPY/KRW (원화 대비 엔화)</p>
+                            <p class="text-4xl font-bold text-green-900 my-2">9.44 원</p>
+                            <p class="text-slate-600">(원화 대비 2-3% 약세)</p>
+                        </div>
+                    </div>
+
+                    <h3 class="text-xl font-semibold mb-3">주요 엔화 약세 원인</h3>
+                    <ul class="space-y-3">
+                        <li class="flex items-start p-4 bg-slate-100 rounded-md">
+                            <span class="text-xl mr-3">🏦</span>
+                            <div>
+                                <h4 class="font-semibold">BOJ 저금리 유지</h4>
+                                <p class="text-slate-600 text-sm">일본은행(BOJ)이 0.25%의 저금리를 유지하며 금리 인상에 신중한 태도를 보이고 있습니다.</p>
+                            </div>
+                        </li>
+                        <li class="flex items-start p-4 bg-slate-100 rounded-md">
+                            <span class="text-xl mr-3">💸</span>
+                            <div>
+                                <h4 class="font-semibold">캐리 트레이드 확대</h4>
+                                <p class="text-slate-600 text-sm">저금리 엔화를 빌려 미국 주식 등 고수익 자산에 투자하는 '캐리 트레이드'가 엔화 매도 압력을 높이고 있습니다.</p>
+                            </div>
+                        </li>
+                        <li class="flex items-start p-4 bg-slate-100 rounded-md">
+                            <span class="text-xl mr-3">🌍</span>
+                            <div>
+                                <h4 class="font-semibold">글로벌 리스크 온 (Risk-on)</h4>
+                                <p class="text-slate-600 text-sm">전 세계적인 경기 회복 기대감으로 인해 안전자산으로 분류되는 엔화의 수요가 감소했습니다.</p>
+                            </div>
+                        </li>
+                    </ul>
+                </div>
+            </section>
+
+            <section data-page="outlook" class="page-content hidden">
+                <div class="bg-white p-6 rounded-lg shadow-sm">
+                    <h2 class="text-2xl font-bold text-slate-800 mb-4">엔화 강세 vs 약세: 시장 전망 분석</h2>
+                    <p class="text-slate-600 mb-6">
+                        이 섹션은 2025년 말까지의 엔화 중장기 전망을 시각화하여 보여줍니다. 시장의 강세론과 약세론 비중을 도넛 차트로 확인하고, 각 주장의 핵심 근거를 비교 분석할 수 있습니다.
+                    </p>
+
+                    <div class="chart-container h-64 md:h-80 mb-8">
+                        <canvas id="outlookDonutChart"></canvas>
+                    </div>
+
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                        <div class="border border-green-300 bg-green-50 rounded-lg p-6">
+                            <h3 class="text-xl font-bold text-green-800 mb-4">📈 엔화 강세 전망 (55-60%)</h3>
+                            <ul class="space-y-2 text-green-900">
+                                <li class="flex items-start"><span class="mr-2">✅</span> <strong>BOJ 금리 인상:</strong> 2025년 하반기 0.5% 이상 인상 가능성.</li>
+                                <li class="flex items-start"><span class="mr-2">✅</span> <strong>미일 금리 차 축소:</strong> 미국 Fed 금리 인하(4.0% 전망)로 엔저 압력 감소.</li>
+                                <li class="flex items-start"><span class="mr-2">✅</span> <strong>일본 경제 회복:</strong> 임금 상승(3.3% 인플레) 및 수출 호조.</li>
+                                <li class="flex items-start"><span class="mr-2">✅</span> <strong>타이밍:</strong> 2025년 2분기 이후 강세 전환 가능성 ↑</li>
+                            </ul>
+                        </div>
+                        <div class="border border-red-300 bg-red-50 rounded-lg p-6">
+                            <h3 class="text-xl font-bold text-red-800 mb-4">📉 엔화 약세 전망 (40-45%)</h3>
+                            <ul class="space-y-2 text-red-900">
+                                <li class="flex items-start"><span class="mr-2">❌</span> <strong>다카이치 정책:</strong> 경제 성장 우선 정책으로 BOJ 금리 인상 지연.</li>
+                                <li class="flex items-start"><span class="mr-2">❌</span> <strong>캐리 트레이드 지속:</strong> 엔화 저금리 활용 자금 유출 확대.</li>
+                                <li class="flex items-start"><span class="mr-2">❌</span> <strong>글로벌 경제 회복:</strong> 리스크 온 무드로 엔화 수요 감소.</li>
+                                <li class="flex items-start"><span class="mr-2">❌</span> <strong>타이밍:</strong> 2025년 1분기 내 155~160엔 도달 가능성.</li>
+                            </ul>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <section data-page="drivers" class="page-content hidden">
+                <div class="bg-white p-6 rounded-lg shadow-sm">
+                    <h2 class="text-2xl font-bold text-slate-800 mb-4">핵심 동인: 다카이치 총리의 유동성 확대 정책</h2>
+                    <p class="text-slate-600 mb-6">
+                        현재 엔화 약세의 가장 큰 변수인 '다카이치 사나에' 신임 총리의 정책을 분석합니다. 그녀의 정책이 BOJ의 금리 결정에 어떤 영향을 미쳤는지 바 차트를 통해 확인하고, 이것이 엔화에 미치는 구체적인 영향을 살펴봅니다.
+                    </p>
+
+                    <h3 class="text-xl font-semibold mb-4 text-center">정책 기조가 바꾼 BOJ 금리 인상 확률 (10월 회의)</h3>
+                    <div class="chart-container h-64 md:h-80 mb-8">
+                        <canvas id="policyBarChart"></canvas>
+                    </div>
+
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                        <div class="bg-slate-100 p-6 rounded-lg">
+                            <h3 class="text-lg font-semibold mb-3">🔹 정책 주요 내용 (아베노믹스 스타일)</h3>
+                            <ul class="space-y-2 list-disc list-inside text-slate-700">
+                                <li><strong>재정 확대:</strong> 추가 예산 편성, 적자 국채 발행</li>
+                                <li><strong>저금리 압박:</strong> BOJ에 완화 기조 유지 강력 요구</li>
+                                <li><strong>정책 목표:</strong> 물가 안정 < 경제 성장 우선</li>
+                            </ul>
+                        </div>
+                        <div class="bg-red-50 border border-red-200 p-6 rounded-lg">
+                            <h3 class="text-lg font-semibold mb-3 text-red-800">🔹 엔화 약세에 미치는 영향</h3>
+                            <ul class="space-y-2 list-disc list-inside text-red-700">
+                                <li><strong>엔화 약세 강화:</strong> 미일 금리 차 확대로 USD/JPY 155~160엔 상승 가능성.</li>
+                                <li><strong>캐리 트레이드 재점화:</strong> 엔화 매도 압력 증가.</li>
+                                <li><strong>시장 반응:</strong> 니케이 지수 급등, 엔화는 8개월 최저치.</li>
+                            </ul>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <section data-page="strategy" class="page-content hidden">
+                <div class="bg-white p-6 rounded-lg shadow-sm">
+                    <h2 class="text-2xl font-bold text-slate-800 mb-4">엔화 투자 전략 및 위험 관리</h2>
+                    <p class="text-slate-600 mb-6">
+                        현재 상황을 바탕으로 한 현실적인 엔화 투자 방법과 위험 관리 전략을 제시합니다. 탭을 클릭하여 각 투자 방법의 특징을 확인하고, 리스크 요소를 점검하여 신중한 투자 결정을 내리는 데 참고할 수 있습니다.
+                    </p>
+
+                    <div class="mb-8">
+                        <h3 class="text-xl font-semibold mb-4">💵 주요 투자 방법</h3>
+                        <div class="flex space-x-2 rounded-lg p-1 bg-slate-100 w-full md:w-auto">
+                            <button data-strategy-tab="direct" class="strategy-tab flex-1 md:flex-none text-sm md:text-base py-2 px-4 rounded-md strategy-tab-active">
+                                1. 직접 환전/예금
+                            </button>
+                            <button data-strategy-tab="etf" class="strategy-tab flex-1 md:flex-none text-sm md:text-base py-2 px-4 rounded-md strategy-tab-inactive">
+                                2. 엔화 ETF
+                            </button>
+                            <button data-strategy-tab="stocks" class="strategy-tab flex-1 md:flex-none text-sm md:text-base py-2 px-4 rounded-md strategy-tab-inactive">
+                                3. 일본 주식/펀드
+                            </button>
+                        </div>
+                        <div class="mt-4 p-5 bg-indigo-50 border border-indigo-100 rounded-lg">
+                            <div data-strategy-page="direct" class="strategy-page">
+                                <h4 class="font-semibold text-lg text-indigo-800 mb-2">직접 환전 / 엔화 예금</h4>
+                                <p class="text-slate-700">은행에서 직접 엔화를 환전하거나 엔화 예금에 가입하는 가장 기본적인 방법입니다.</p>
+                                <p class="text-sm text-red-600 mt-2"><strong>⚠️ 주의:</strong> 현재 단기 약세가 지속되고 있으므로 환전 타이밍에 매우 신중해야 합니다. (USD/JPY 155엔 돌파 시 분할 매수 고려)</p>
+                            </div>
+                            <div data-strategy-page="etf" class="strategy-page hidden">
+                                <h4 class="font-semibold text-lg text-indigo-800 mb-2">엔화 ETF</h4>
+                                <p class="text-slate-700">엔화의 가치 변동을 추종하는 상장지수펀드(ETF)에 투자하여 간접적으로 엔화에 투자합니다.</p>
+                                <ul class="list-disc list-inside text-sm text-slate-600 mt-2">
+                                    <li><strong>국내:</strong> TIGER 일본엔화선물 ETF</li>
+                                    <li><strong>해외:</strong> FXY (Invesco CurrencyShares Japanese Yen Trust)</li>
+                                </ul>
+                            </div>
+                            <div data-strategy-page="stocks" class="strategy-page hidden">
+                                <h4 class="font-semibold text-lg text-indigo-800 mb-2">일본 주식 / 펀드</h4>
+                                <p class="text-slate-700">엔화 약세 시 수출 경쟁력으로 수혜를 입는 일본 기업(토요타, 소니 등)이나 Nikkei 225 ETF에 투자합니다.</p>
+                                <p class="text-sm text-red-600 mt-2"><strong>⚠️ 주의:</strong> 투자 상품의 '환율 헤지(Hedge)' 여부를 반드시 확인해야 합니다. (환 헤지 상품은 환율 변동 이익을 얻을 수 없음)</p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                        <div class="bg-slate-100 p-6 rounded-lg">
+                            <h3 class="text-xl font-semibold mb-4">🚨 위험 관리 전략</h3>
+                            <ul class="space-y-3">
+                                <li class="flex items-center"><span class="text-2xl mr-3">⚖️</span> <strong>투자 비중:</strong> 전체 자산의 <strong>5~10% 이내</strong>로 소액 분산 투자.</li>
+                                <li class="flex items-center"><span class="text-2xl mr-3">⏱️</span> <strong>매수 타이밍:</strong> USD/JPY <strong>155엔 돌파</strong> 등 약세 극심 시 분할 매수 고려.</li>
+                                <li class="flex items-center"><span class="text-2xl mr-3">🖥️</span> <strong>모니터링:</strong> BOJ 10월 말 회의 결과 및 실시간 환율 앱(Investing.com 등) 주시.</li>
+                            </ul>
+                        </div>
+                        <div class="bg-yellow-50 border border-yellow-200 p-6 rounded-lg">
+                            <h3 class="text-xl font-semibold mb-4 text-yellow-800">🛑 리스크 및 주의점</h3>
+                            <ul class="space-y-2 list-disc list-inside text-yellow-700">
+                                <li><strong>단기 리스크:</strong> 약세가 155~160엔까지 이어질 수 있어 단기 차익 목적의 보유는 위험.</li>
+                                <li><strong>중장기 리스크:</strong> 예상보다 빠른 인플레 반작용이나 BOJ 정책 전환 시 145엔 이하로 급변 가능.</li>
+                                <li><strong>정치적 리스크:</strong> 다카이치 총리의 소수 정부 한계, 인플레 악화 시 정책 후퇴 가능성.</li>
+                            </ul>
+                        </div>
+                    </div>
+                </div>
+            </section>
+        </main>
+
+        <footer class="mt-12 pt-6 border-t border-slate-300">
+            <h3 class="text-xl font-bold text-slate-800 mb-3">✅ 결론 및 투자 조언</h3>
+            <p class="text-slate-600 mb-4 bg-slate-100 p-4 rounded-lg">
+                다카이치 총리의 유동성 확대 정책으로 **단기적 엔화 약세(USD/JPY 155엔 이상) 가능성이 60-70%**로 높게 점쳐집니다. 
+                하지만 2025년 말 ~ 2026년 초에는 BOJ의 금리 인상과 미일 금리 차 축소로 인한 **강세 전환 가능성**도 분명히 존재합니다. 
+                투자 시 **소액 분산**과 **변동성 대비**가 필수적이며, 실시간 모니터링과 전문가 상담을 병행하며 신중히 접근해야 합니다.
+            </p>
+            <p class="text-xs text-slate-500 text-center mt-8">
+                <strong>⚠️ 면책 조항 (Disclaimer):</strong> 본 정보는 2025년 10월 23일 기준으로 작성되었으며, 금융 자문이 아닌 참고용입니다. 
+                모든 투자 결정은 투자자 본인의 판단과 책임 하에 이루어져야 하며, 투자 전 전문가 상담과 철저한 시장 분석이 필요합니다.
+            </p>
+        </footer>
+
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            
+            const navTabs = document.querySelectorAll('.nav-tab');
+            const pages = document.querySelectorAll('.page-content');
+            
+            navTabs.forEach(tab => {
+                tab.addEventListener('click', () => {
+                    const targetPage = tab.getAttribute('data-tab');
+
+                    navTabs.forEach(t => {
+                        t.classList.remove('tab-active');
+                        t.classList.add('tab-inactive');
+                    });
+                    tab.classList.add('tab-active');
+                    tab.classList.remove('tab-inactive');
+
+                    pages.forEach(page => {
+                        if (page.getAttribute('data-page') === targetPage) {
+                            page.classList.remove('hidden');
+                        } else {
+                            page.classList.add('hidden');
+                        }
+                    });
+                });
+            });
+
+            const strategyTabs = document.querySelectorAll('.strategy-tab');
+            const strategyPages = document.querySelectorAll('.strategy-page');
+
+            strategyTabs.forEach(tab => {
+                tab.addEventListener('click', () => {
+                    const targetPage = tab.getAttribute('data-strategy-tab');
+
+                    strategyTabs.forEach(t => {
+                        t.classList.remove('strategy-tab-active');
+                        t.classList.add('strategy-tab-inactive');
+                    });
+                    tab.classList.add('strategy-tab-active');
+                    tab.classList.remove('strategy-tab-inactive');
+
+                    strategyPages.forEach(page => {
+                        if (page.getAttribute('data-strategy-page') === targetPage) {
+                            page.classList.remove('hidden');
+                        } else {
+                            page.classList.add('hidden');
+                        }
+                    });
+                });
+            });
+            
+            function createOutlookDonutChart() {
+                const ctx = document.getElementById('outlookDonutChart').getContext('2d');
+                if (!ctx) return;
+                
+                new Chart(ctx, {
+                    type: 'doughnut',
+                    data: {
+                        labels: ['엔화 강세 전망', '엔화 약세 전망'],
+                        datasets: [{
+                            label: '전망 비중',
+                            data: [57.5, 42.5], 
+                            backgroundColor: [
+                                'rgba(34, 197, 94, 0.7)', 
+                                'rgba(239, 68, 68, 0.7)'  
+                            ],
+                            borderColor: [
+                                'rgba(34, 197, 94, 1)',
+                                'rgba(239, 68, 68, 1)'
+                            ],
+                            borderWidth: 1
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        plugins: {
+                            legend: {
+                                position: 'bottom',
+                            },
+                            title: {
+                                display: true,
+                                text: '엔화 강/약세 전망 비중 (2025년 말)',
+                                font: { size: 16 }
+                            },
+                            tooltip: {
+                                callbacks: {
+                                    label: function(context) {
+                                        let label = context.label || '';
+                                        if (label) {
+                                            label += ': ';
+                                        }
+                                        if (context.parsed !== null) {
+                                            let value = context.parsed;
+                                            if (context.label === '엔화 강세 전망') label += '55-60%';
+                                            if (context.label === '엔화 약세 전망') label += '40-45%';
+                                        }
+                                        return label;
+                                    }
+                                }
+                            }
+                        }
+                    }
+                });
+            }
+            
+            function createPolicyBarChart() {
+                const ctx = document.getElementById('policyBarChart').getContext('2d');
+                if (!ctx) return;
+
+                new Chart(ctx, {
+                    type: 'bar',
+                    data: {
+                        labels: ['다카이치 총리 정책 발표 전', '정책 발표 후'],
+                        datasets: [{
+                            label: 'BOJ 10월 금리 인상 확률 (%)',
+                            data: [60, 10], 
+                            backgroundColor: [
+                                'rgba(59, 130, 246, 0.7)',
+                                'rgba(239, 68, 68, 0.7)' 
+                            ],
+                            borderColor: [
+                                'rgba(59, 130, 246, 1)',
+                                'rgba(239, 68, 68, 1)'
+                            ],
+                            borderWidth: 1
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        scales: {
+                            y: {
+                                beginAtZero: true,
+                                max: 70,
+                                ticks: {
+                                    callback: function(value) {
+                                        return value + '%';
+                                    }
+                                }
+                            }
+                        },
+                        plugins: {
+                            legend: {
+                                display: false
+                            },
+                            title: {
+                                display: true,
+                                text: '다카이치 정책이 금리 인상 기대에 미친 영향',
+                                font: { size: 16 }
+                            },
+                            tooltip: {
+                                callbacks: {
+                                    label: function(context) {
+                                        return '인상 확률: ' + context.parsed.y + '%';
+                                    }
+                                }
+                            }
+                        }
+                    }
+                });
+            }
+
+            createOutlookDonutChart();
+            createPolicyBarChart();
+        });
+    </script>
+</body>
+</html>
